@@ -235,10 +235,6 @@ type PythonDispatch = (
 const STATE_ROOT = '/state';
 export const DEFAULT_PORT = 4566;
 
-// Internal, for the garbage test: every region bootRegion returns has one
-const garbageCollectors = new WeakMap<Region, () => number>();
-export const collectGarbage = (region: Region) => garbageCollectors.get(region)!();
-
 // A host reports to the observer alone; the region's untagged onOutput hears each line too
 const hostObserver = ({ onOutput, lambda }: RegionSettings): LambdaObserver => ({
   onEvent: (event) => lambda?.onEvent?.(event),
@@ -351,7 +347,7 @@ async function startRegion(
   const savePython: () => void = py.globals.get('region_save');
   const endWorkers: () => void = py.globals.get('end_workers');
 
-  const region: Region = {
+  return {
     port,
     dispatch,
     async reset() {
@@ -385,6 +381,4 @@ async function startRegion(
       }
     },
   };
-  garbageCollectors.set(region, py.globals.get('collect_garbage'));
-  return region;
 }

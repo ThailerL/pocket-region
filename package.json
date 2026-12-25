@@ -56,7 +56,7 @@
     "site": "npm run build && npm --prefix site run dev --"
   },
   "dependencies": {
-    "pyodide": "314.0.6"
+    "pyodide": "314.0.8"
   },
   "devDependencies": {
     "@aws-sdk/client-cloudwatch-logs": "^3.1131.0",

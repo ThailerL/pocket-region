@@ -4,25 +4,12 @@
 import _thread
 import asyncio
 import contextvars
-import gc
 import queue
 import sys
 import threading
 import time
 
 from pyodide.ffi import run_sync
-
-# Automatic collection walks a suspended task's frames, which Pyodide has reused
-# https://github.com/pyodide/pyodide/issues/6464
-gc.disable()
-
-
-# How many tracked objects a full collection freed, which automatic collection would have
-def collect_garbage():
-    before = len(gc.get_objects())
-    gc.collect()
-    return before - len(gc.get_objects())
-
 
 class _Ended(BaseException):
     """Not an Exception: workers wrap their bodies in `except Exception`."""
