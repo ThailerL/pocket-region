@@ -35,6 +35,11 @@ _synchronize = types.ModuleType("multiprocessing.synchronize")
 _synchronize.Event = type("Event", (), {})
 sys.modules["multiprocessing.synchronize"] = _synchronize
 
+from ministack.core import responses
+
+# Trims to a botocore shape, and the tree leaves botocore out. Set before any service imports it by name
+responses.to_output_shape = lambda service, shape_name, value: value
+
 from ministack.app import app, _build_persistence_save_dict
 from ministack.core.persistence import save_all
 
