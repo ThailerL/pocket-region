@@ -171,10 +171,15 @@ async function cachedWheel({ file, url, sha256 }: PythonWheel, cacheDir: string)
   return target;
 }
 
+type ProcessHostOptions = RegionHostOptions & {
+  python: PythonInstall;
+  selfServe: boolean;
+};
+
 // Packages are unpacked into a temp directory by code hash, the runtime beside them. The
 // region is served on its port from the first environment on, since a handler's SDK calls
 // arrive from another process, and queue URLs name that port
-export function createProcessHost({ port, dispatch, lambda, python }: RegionHostOptions & { python: PythonInstall }): LambdaExecutor {
+export function createProcessHost({ port, dispatch, lambda, python, selfServe }: ProcessHostOptions): LambdaExecutor {
   let root: Promise<string> | undefined;
   let served: Promise<RegionServer | undefined> | undefined;
   let pythonReady: Promise<string> | undefined;
@@ -227,7 +232,7 @@ export function createProcessHost({ port, dispatch, lambda, python }: RegionHost
     {
       async pack(codeSha256: string, entries: CodeEntry[]) {
         // Before any environment: a handler's first SDK call may come during init
-        await (served ??= serveRegion());
+        if (selfServe) await (served ??= serveRegion());
         const directory = await workspace();
         // The hash is base64, which is not a directory name
         const taskRoot = path.join(directory, Buffer.from(codeSha256, 'base64').toString('hex'));

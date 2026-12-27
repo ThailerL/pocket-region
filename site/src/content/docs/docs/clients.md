@@ -91,7 +91,7 @@ await server.close();
 
 | Option | Default | |
 | --- | --- | --- |
-| `port` | `region.port`, else `4566` | Listening on the region's own port means a client following an SQS queue URL arrives here. |
+| `port` | `region.port`, else `4566` | Listening on the region's own port means a client following an SQS queue URL arrives here. If the region restores from a `store`, create it with [`selfServe: false`](/docs/region/) so it does not take this port first. |
 | `host` | `'127.0.0.1'` | |
 | `maxBodyBytes` | 64 MiB | A larger body gets `413`. A declared `Content-Length` is refused before any of it is read. |
 

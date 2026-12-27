@@ -49,6 +49,7 @@ render before it loads the emulator, which is how a page with a
 | Option | Type | Entry | Default | |
 | --- | --- | --- | --- | --- |
 | `port` | `number` | both | `4566` | The port the region writes into the URLs it hands out, such as SQS queue URLs. `serve` listens here by default. In Node, the region also serves itself on `127.0.0.1` at this port once a function's code is first deployed, so handlers in child processes can reach it. If the port is taken by your own `serve`, that server is used instead. |
+| `selfServe` | `boolean` | Node | `true` | Whether the region serves itself on `port` for its functions. Set it to `false` when you run your own server there and restore from a `store`: messages left in a saved queue can run a function before your server starts, and the region would take the port first. Your handlers then reach the region through your server, which must answer on `127.0.0.1` at `port`. Until it is listening, their calls to the region fail. |
 | `store` | `StateStore` | both | none | Where state is restored from at boot, and written to on `save` and `stop`. See [Stores](#stores). Without it, state lives in memory only. |
 | `onOutput` | `(output: { text: string; stream: 'stdout' \| 'stderr' }) => void` | both | none | Every line the emulator prints while loading and running, and every line a Lambda handler writes, as `stdout`. The object is exported as `RegionOutput`. |
 | `lambda` | `LambdaObserver` | both | none | Hooks for watching functions run. See [Lambda](/docs/lambda/#watching-functions-run). |

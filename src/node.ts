@@ -4,14 +4,14 @@ import os from 'node:os';
 import path from 'node:path';
 import { MessageChannel, Worker } from 'node:worker_threads';
 import { lockedLoad, requireJspi, type Region, type RegionSettings, type StateStore } from './core.ts';
-import type { NodeAssets } from './region/node-host.ts';
+import type { NodeHostOptions } from './region/node-host.ts';
 import type { FromRegionWorker } from './region/protocol.ts';
 import { regionOver, type RegionPort } from './region/proxy.ts';
 import { siblingUrl } from './start-worker.ts';
 
 export * from './public.ts';
 
-export type NodeRegionOptions = RegionSettings & NodeAssets;
+export type NodeRegionOptions = RegionSettings & NodeHostOptions;
 
 const LOCK_FILE = '.lock';
 
@@ -114,7 +114,7 @@ export function directoryStore(dir: string): StateStore {
 const workerFlags = () => process.execArgv.filter((flag, index, flags) => !flag.startsWith('--input-type') && flags[index - 1] !== '--input-type');
 
 // The region runs in a worker thread, so Python never holds this thread's event loop
-export async function createRegion({ indexURL, assetsDir, ...settings }: NodeRegionOptions = {}): Promise<Region> {
+export async function createRegion({ indexURL, assetsDir, selfServe, ...settings }: NodeRegionOptions = {}): Promise<Region> {
   requireJspi();
   const { port1, port2 } = new MessageChannel();
   const worker = new Worker(new URL(siblingUrl('region/node-worker')), {
@@ -124,7 +124,7 @@ export async function createRegion({ indexURL, assetsDir, ...settings }: NodeReg
     transferList: [port2],
   });
   let terminated = false;
-  const port: RegionPort<NodeAssets> = {
+  const port: RegionPort<NodeHostOptions> = {
     // Only a page's runner connects, the one message this side transfers anything with
     postMessage: (message) => port1.postMessage(message),
     set onmessage(handler: ((event: MessageEvent<FromRegionWorker>) => void) | null) {
@@ -139,7 +139,7 @@ export async function createRegion({ indexURL, assetsDir, ...settings }: NodeReg
     },
   };
   return regionOver(port, settings, {
-    assets: Promise.resolve({ indexURL, assetsDir }),
+    assets: Promise.resolve({ indexURL, assetsDir, selfServe }),
     watch(fail) {
       worker.on('error', (error) => fail(new Error(`the region's worker failed: ${error.message}`, { cause: error })));
       worker.on('exit', (code) => terminated || fail(new Error(`the region's worker exited with code ${code}`)));

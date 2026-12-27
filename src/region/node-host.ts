@@ -8,10 +8,12 @@ import { emulatorVersion, type VendorManifest } from '../core.ts';
 import { createProcessHost } from '../lambda/process-host.ts';
 import type { RegionHost } from './serve.ts';
 
-export type NodeAssets = {
+export type NodeHostOptions = {
   // Only for hosts where Pyodide cannot locate itself from import.meta.url
   indexURL?: string;
   assetsDir?: string;
+  // False for a caller with its own server: a restored queue can run a function before it listens
+  selfServe?: boolean;
 };
 
 // The pyodide package, which a Python function's environment boots its own interpreter from
@@ -20,7 +22,11 @@ const pyodideDirectory = () => path.dirname(createRequire(import.meta.url).resol
 // Where the wheels a Python environment preinstalls are kept once fetched, across processes
 const cacheDirectory = () => path.join(process.env.XDG_CACHE_HOME || path.join(os.homedir(), '.cache'), 'pocket-region');
 
-export const nodeHost: RegionHost<NodeAssets> = ({ indexURL, assetsDir = fileURLToPath(new URL('../../vendor', import.meta.url)) }) => {
+export const nodeHost: RegionHost<NodeHostOptions> = ({
+  indexURL,
+  assetsDir = fileURLToPath(new URL('../../vendor', import.meta.url)),
+  selfServe = true,
+}) => {
   const manifest: VendorManifest = JSON.parse(fs.readFileSync(path.join(assetsDir, 'meta.json'), 'utf8'));
   return {
     assets: {
@@ -34,6 +40,7 @@ export const nodeHost: RegionHost<NodeAssets> = ({ indexURL, assetsDir = fileURL
     lambda: (region) =>
       createProcessHost({
         ...region,
+        selfServe,
         python: { indexURL: indexURL ?? pyodideDirectory(), wheels: manifest.pythonRuntime, cacheDir: cacheDirectory() },
       }),
   };

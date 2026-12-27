@@ -35,6 +35,25 @@ describe('Lambda in Node', () => {
     await server.close();
   }, 30_000);
 
+  it('leaves the port to the caller when told not to serve itself', async () => {
+    const region = await createRegion({ port: await freePort(), selfServe: false });
+    const lambda = new LambdaClient(clientConfig({ requestHandler: requestHandler(region) }));
+    await lambda.send(
+      new CreateFunctionCommand({
+        FunctionName: 'early',
+        Runtime: 'nodejs22.x',
+        Handler: 'index.handler',
+        Role: 'arn:aws:iam::000000000000:role/lambda',
+        Code: { ZipFile: zipOf('index.mjs', 'export const handler = async () => 1;') },
+      }),
+    );
+    const { Payload } = await lambda.send(new InvokeCommand({ FunctionName: 'early' }));
+    expect(new TextDecoder().decode(Payload)).toBe('1');
+    const server = await serve(region);
+    await region.stop();
+    await server.close();
+  }, 30_000);
+
   it("reports the pid of each environment's process", async () => {
     const observed: LambdaEvent[] = [];
     const region = await createRegion({ port: await freePort(), lambda: { onEvent: (event) => observed.push(event) } });
